@@ -202,8 +202,8 @@
   </div>
 
   <div class="chart-row two">
-    <div class="chart-card"><h3>Approval Method</h3><canvas id="chart-approval" height="200"></canvas></div>
-    <div class="chart-card"><h3>Access Duration Distribution</h3><canvas id="chart-duration" height="200"></canvas></div>
+    <div class="chart-card"><h3>Approval Method</h3><div class="chart-wrap" style="height:220px"><canvas id="chart-approval"></canvas></div></div>
+    <div class="chart-card"><h3>Access Duration Distribution</h3><div class="chart-wrap" style="height:220px"><canvas id="chart-duration"></canvas></div></div>
   </div>
 
   <div class="table-container">
@@ -698,6 +698,7 @@ function renderApproval() {
     },
     options: {
       responsive: true,
+      maintainAspectRatio: false,
       plugins: { legend: { position: 'bottom', labels: { font: { size: 12 } } } }
     }
   });
@@ -711,7 +712,7 @@ function renderDuration() {
     charts.duration = new Chart(document.getElementById('chart-duration'), {
       type: 'bar',
       data: { labels: ['No data'], datasets: [{ data: [0], backgroundColor: '#ccc' }] },
-      options: { responsive: true, plugins: { legend: { display: false } } }
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
     });
     return;
   }
@@ -743,6 +744,7 @@ function renderDuration() {
     },
     options: {
       responsive: true,
+      maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
         x: { ticks: { font: { size: 11 } } },
