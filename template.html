@@ -90,6 +90,7 @@
   .chart-card { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
   .chart-card h3, .chart-full h3 { font-size: 14px; color: #555; margin-bottom: 12px; font-weight: 600; }
   .chart-card canvas, .chart-full canvas { width: 100% !important; }
+  .chart-wrap { position: relative; }
 
   /* Detail table */
   .table-container { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
@@ -195,9 +196,9 @@
   </div>
 
   <div class="chart-row three">
-    <div class="chart-card"><h3>By User (top 20)</h3><canvas id="chart-users" height="250"></canvas></div>
-    <div class="chart-card"><h3>By Resource Type</h3><canvas id="chart-resources" height="250"></canvas></div>
-    <div class="chart-card"><h3>By Role (top 20)</h3><canvas id="chart-roles" height="250"></canvas></div>
+    <div class="chart-card"><h3>By User (top 20)</h3><div class="chart-wrap"><canvas id="chart-users"></canvas></div></div>
+    <div class="chart-card"><h3>By Resource Type</h3><div class="chart-wrap"><canvas id="chart-resources"></canvas></div></div>
+    <div class="chart-card"><h3>By Role (top 20)</h3><div class="chart-wrap"><canvas id="chart-roles"></canvas></div></div>
   </div>
 
   <div class="chart-row two">
@@ -618,8 +619,11 @@ function renderBarChart(canvasId, chartKey, countMap, labelList, filterType, max
   const values = top.map(e => e[1]);
   const idxs = top.map(e => parseInt(e[0]));
 
+  const canvas = document.getElementById(canvasId);
+  canvas.parentElement.style.height = Math.max(120, top.length * 22) + 'px';
+
   destroyChart(chartKey);
-  charts[chartKey] = new Chart(document.getElementById(canvasId), {
+  charts[chartKey] = new Chart(canvas, {
     type: 'bar',
     data: {
       labels: labels,
@@ -628,10 +632,11 @@ function renderBarChart(canvasId, chartKey, countMap, labelList, filterType, max
     options: {
       indexAxis: 'y',
       responsive: true,
+      maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
         x: { beginAtZero: true, ticks: { font: { size: 11 } } },
-        y: { ticks: { font: { size: 11 } } }
+        y: { ticks: { font: { size: 11 }, autoSkip: false } }
       },
       onClick: (evt, elements) => {
         if (elements.length > 0) {
