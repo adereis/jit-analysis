@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JIT Access Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f6fa; color: #333; font-size: 14px; }
+
+  /* Filter bar */
+  #filter-bar { position: sticky; top: 0; z-index: 100; background: #fff; border-bottom: 1px solid #ddd; padding: 10px 20px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 48px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  #filter-bar .label { font-weight: 600; color: #555; margin-right: 4px; }
+  .filter-chip { display: inline-flex; align-items: center; background: #e3f2fd; color: #1565c0; border: 1px solid #90caf9; border-radius: 16px; padding: 3px 10px; font-size: 12px; cursor: default; }
+  .filter-chip .remove { margin-left: 6px; cursor: pointer; font-weight: bold; color: #1565c0; }
+  .filter-chip .remove:hover { color: #c62828; }
+  #filter-bar .toggle-group { margin-left: auto; display: flex; gap: 0; }
+  .toggle-btn { padding: 4px 12px; border: 1px solid #ccc; background: #fff; cursor: pointer; font-size: 12px; }
+  .toggle-btn:first-child { border-radius: 4px 0 0 4px; }
+  .toggle-btn:last-child { border-radius: 0 4px 4px 0; }
+  .toggle-btn.active { background: #1565c0; color: #fff; border-color: #1565c0; }
+  .clear-all { font-size: 12px; color: #c62828; cursor: pointer; text-decoration: underline; margin-left: 8px; }
+
+  /* Multi-select user picker */
+  .user-picker { position: relative; margin-left: 12px; border-left: 1px solid #ddd; padding-left: 12px; }
+  .user-picker-btn { padding: 4px 12px; border: 1px solid #ccc; background: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; color: #555; display: flex; align-items: center; gap: 4px; }
+  .user-picker-btn:hover { border-color: #1565c0; color: #1565c0; }
+  .user-picker-btn .count { background: #1565c0; color: #fff; border-radius: 10px; padding: 0 6px; font-size: 11px; min-width: 18px; text-align: center; }
+  .user-dropdown { display: none; position: absolute; top: 100%; left: 12px; margin-top: 4px; background: #fff; border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); width: 280px; max-height: 360px; z-index: 200; flex-direction: column; }
+  .user-dropdown.open { display: flex; }
+  .user-dropdown .search-box { padding: 8px; border-bottom: 1px solid #eee; }
+  .user-dropdown .search-box input { width: 100%; padding: 5px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 12px; outline: none; }
+  .user-dropdown .search-box input:focus { border-color: #1565c0; }
+  .user-dropdown .user-list { overflow-y: auto; flex: 1; max-height: 280px; }
+  .user-dropdown .user-item { display: flex; align-items: center; padding: 5px 10px; cursor: pointer; font-size: 12px; gap: 6px; }
+  .user-dropdown .user-item:hover { background: #f0f4ff; }
+  .user-dropdown .user-item input[type="checkbox"] { margin: 0; cursor: pointer; }
+  .user-dropdown .user-item .user-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .user-dropdown .user-item .user-count { color: #999; font-size: 11px; }
+  .user-dropdown .actions { padding: 6px 8px; border-top: 1px solid #eee; display: flex; justify-content: space-between; }
+  .user-dropdown .actions button { padding: 3px 10px; border: 1px solid #ccc; background: #fff; border-radius: 4px; cursor: pointer; font-size: 11px; }
+  .user-dropdown .actions button:hover { border-color: #1565c0; color: #1565c0; }
+
+  /* Layout */
+  .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+  /* Summary stats */
+  .stats-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 20px; }
+  .stat-card { background: #fff; border-radius: 8px; padding: 16px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .stat-card .value { font-size: 28px; font-weight: 700; color: #1565c0; }
+  .stat-card .label { font-size: 12px; color: #888; margin-top: 4px; }
+
+  /* Chart containers */
+  .chart-full { background: #fff; border-radius: 8px; padding: 16px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .chart-row { display: grid; gap: 16px; margin-bottom: 20px; }
+  .chart-row.three { grid-template-columns: repeat(3, 1fr); }
+  .chart-row.two { grid-template-columns: repeat(2, 1fr); }
+  .chart-card { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .chart-card h3, .chart-full h3 { font-size: 14px; color: #555; margin-bottom: 12px; font-weight: 600; }
+  .chart-card canvas, .chart-full canvas { width: 100% !important; }
+
+  /* Detail table */
+  .table-container { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .table-container h3 { font-size: 14px; color: #555; margin-bottom: 12px; font-weight: 600; }
+  .table-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .table-controls .info { font-size: 12px; color: #888; }
+  .page-btns button { padding: 4px 10px; margin-left: 4px; border: 1px solid #ccc; background: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  .page-btns button:disabled { opacity: 0.4; cursor: default; }
+  .page-btns button.active { background: #1565c0; color: #fff; border-color: #1565c0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { text-align: left; padding: 8px 6px; border-bottom: 2px solid #ddd; font-weight: 600; color: #555; cursor: pointer; white-space: nowrap; user-select: none; }
+  thead th:hover { color: #1565c0; }
+  thead th .sort-arrow { margin-left: 4px; font-size: 10px; }
+  tbody td { padding: 6px; border-bottom: 1px solid #eee; }
+  tbody tr:hover { background: #f5f9ff; }
+  td.mono { font-family: monospace; font-size: 12px; }
+  td .tag { display: inline-block; background: #e8eaf6; color: #3949ab; border-radius: 3px; padding: 1px 6px; margin: 1px 2px; font-size: 11px; }
+  td .bool-yes { color: #2e7d32; font-weight: 600; }
+  td .bool-no { color: #888; }
+
+  @media (max-width: 900px) {
+    .chart-row.three { grid-template-columns: 1fr; }
+    .chart-row.two { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div id="filter-bar">
+  <span class="label">Filters:</span>
+  <span id="filter-chips"><span style="color:#aaa; font-size:12px;">None</span></span>
+  <span id="clear-all" class="clear-all" style="display:none;" onclick="clearAllFilters()">Clear all</span>
+  <div class="user-picker">
+    <button class="user-picker-btn" onclick="toggleUserDropdown(event)">
+      Select Users <span class="count" id="user-pick-count" style="display:none;">0</span>
+    </button>
+    <div class="user-dropdown" id="user-dropdown">
+      <div class="search-box"><input type="text" id="user-search" placeholder="Search users..." oninput="renderUserList()"></div>
+      <div class="user-list" id="user-list"></div>
+      <div class="actions">
+        <button onclick="clearSelectedUsers()">Clear</button>
+        <button onclick="selectAllVisibleUsers()">Select visible</button>
+      </div>
+    </div>
+  </div>
+  <div class="toggle-group">
+    <button class="toggle-btn" id="btn-daily" onclick="setGranularity('daily')">Daily</button>
+    <button class="toggle-btn active" id="btn-weekly" onclick="setGranularity('weekly')">Weekly</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="stats-row" id="stats-row">
+    <div class="stat-card"><div class="value" id="stat-total">-</div><div class="label">Total Requests</div></div>
+    <div class="stat-card"><div class="value" id="stat-users">-</div><div class="label">Unique Users</div></div>
+    <div class="stat-card"><div class="value" id="stat-range">-</div><div class="label">Date Range</div></div>
+    <div class="stat-card"><div class="value" id="stat-tta">-</div><div class="label">Avg Time to Approve</div></div>
+    <div class="stat-card"><div class="value" id="stat-auto">-</div><div class="label">Auto-Approved %</div></div>
+  </div>
+
+  <div class="chart-full">
+    <h3>Requests Over Time</h3>
+    <canvas id="chart-timeline" height="80"></canvas>
+  </div>
+
+  <div class="chart-row three">
+    <div class="chart-card"><h3>By User (top 20)</h3><canvas id="chart-users" height="250"></canvas></div>
+    <div class="chart-card"><h3>By Resource Type</h3><canvas id="chart-resources" height="250"></canvas></div>
+    <div class="chart-card"><h3>By Role (top 20)</h3><canvas id="chart-roles" height="250"></canvas></div>
+  </div>
+
+  <div class="chart-row two">
+    <div class="chart-card"><h3>Approval Method</h3><canvas id="chart-approval" height="200"></canvas></div>
+    <div class="chart-card"><h3>Access Duration Distribution</h3><canvas id="chart-duration" height="200"></canvas></div>
+  </div>
+
+  <div class="table-container">
+    <h3>Request Details</h3>
+    <div class="table-controls">
+      <span class="info" id="table-info">Showing 0 of 0</span>
+      <div class="page-btns" id="page-btns"></div>
+    </div>
+    <table>
+      <thead>
+        <tr id="table-head"></tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const DATA = {{.DataJSON}};
+
+// State
+let filters = {}; // { resourceType: idx, role: idx }
+let selectedUsers = new Set(); // set of user indices selected in the picker
+let granularity = 'weekly';
+let tablePage = 0;
+const PAGE_SIZE = 50;
+let tableSort = { col: 's', dir: -1 }; // default: submittedAt descending
+let charts = {};
+
+// Precompute per-user request counts for display in the picker
+const userRequestCounts = {};
+DATA.requests.forEach(r => { userRequestCounts[r.u] = (userRequestCounts[r.u] || 0) + 1; });
+
+// ----- User picker -----
+function toggleUserDropdown(e) {
+  e.stopPropagation();
+  const dd = document.getElementById('user-dropdown');
+  dd.classList.toggle('open');
+  if (dd.classList.contains('open')) {
+    document.getElementById('user-search').focus();
+  }
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', function(e) {
+  const dd = document.getElementById('user-dropdown');
+  const picker = e.target.closest('.user-picker');
+  if (!picker && dd.classList.contains('open')) {
+    dd.classList.remove('open');
+  }
+});
+
+function renderUserList() {
+  const search = document.getElementById('user-search').value.toLowerCase();
+  const container = document.getElementById('user-list');
+  // Sort users by request count descending
+  const indices = DATA.users.map((_, i) => i)
+    .filter(i => DATA.users[i].toLowerCase().includes(search))
+    .sort((a, b) => (userRequestCounts[b] || 0) - (userRequestCounts[a] || 0));
+
+  container.innerHTML = indices.map(i => {
+    const checked = selectedUsers.has(i) ? 'checked' : '';
+    const count = userRequestCounts[i] || 0;
+    return `<label class="user-item" onclick="event.stopPropagation()">
+      <input type="checkbox" ${checked} onchange="toggleUser(${i}, this.checked)">
+      <span class="user-name">${DATA.users[i]}</span>
+      <span class="user-count">${count}</span>
+    </label>`;
+  }).join('');
+}
+
+function toggleUser(idx, checked) {
+  if (checked) {
+    selectedUsers.add(idx);
+  } else {
+    selectedUsers.delete(idx);
+  }
+  // Also remove single-user chart filter if it conflicts
+  if (filters.user !== undefined && !selectedUsers.has(filters.user) && selectedUsers.size > 0) {
+    delete filters.user;
+  }
+  updateUserPickerCount();
+  tablePage = 0;
+  renderAll();
+}
+
+function clearSelectedUsers() {
+  selectedUsers.clear();
+  updateUserPickerCount();
+  renderUserList();
+  tablePage = 0;
+  renderAll();
+}
+
+function selectAllVisibleUsers() {
+  const search = document.getElementById('user-search').value.toLowerCase();
+  DATA.users.forEach((u, i) => {
+    if (u.toLowerCase().includes(search)) selectedUsers.add(i);
+  });
+  updateUserPickerCount();
+  renderUserList();
+  tablePage = 0;
+  renderAll();
+}
+
+function updateUserPickerCount() {
+  const badge = document.getElementById('user-pick-count');
+  if (selectedUsers.size > 0) {
+    badge.textContent = selectedUsers.size;
+    badge.style.display = '';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+function removeUserFilter(idx) {
+  selectedUsers.delete(idx);
+  updateUserPickerCount();
+  renderUserList();
+  tablePage = 0;
+  renderAll();
+}
+
+// ----- Filtering -----
+function matchesFilters(req) {
+  if (selectedUsers.size > 0 && !selectedUsers.has(req.u)) return false;
+  if (filters.user !== undefined && filters.user !== req.u) return false;
+  if (filters.resourceType !== undefined && !req.rt.includes(filters.resourceType)) return false;
+  if (filters.role !== undefined && !req.ro.includes(filters.role)) return false;
+  return true;
+}
+
+function getFiltered() {
+  return DATA.requests.filter(matchesFilters);
+}
+
+function addFilter(type, idx) {
+  filters[type] = idx;
+  tablePage = 0;
+  renderAll();
+}
+
+function removeFilter(type) {
+  delete filters[type];
+  tablePage = 0;
+  renderAll();
+}
+
+function clearAllFilters() {
+  filters = {};
+  selectedUsers.clear();
+  updateUserPickerCount();
+  renderUserList();
+  tablePage = 0;
+  renderAll();
+}
+
+function setGranularity(g) {
+  granularity = g;
+  document.getElementById('btn-daily').classList.toggle('active', g === 'daily');
+  document.getElementById('btn-weekly').classList.toggle('active', g === 'weekly');
+  renderTimeline();
+}
+
+// ----- Render Filter Bar -----
+function renderFilterBar() {
+  const chips = document.getElementById('filter-chips');
+  const clearBtn = document.getElementById('clear-all');
+  const keys = Object.keys(filters);
+  const hasUsers = selectedUsers.size > 0;
+  if (keys.length === 0 && !hasUsers) {
+    chips.innerHTML = '<span style="color:#aaa;font-size:12px;">None</span>';
+    clearBtn.style.display = 'none';
+    return;
+  }
+  clearBtn.style.display = '';
+  const labels = { user: 'User', resourceType: 'Resource', role: 'Role' };
+  const lookups = { user: DATA.users, resourceType: DATA.resourceTypes, role: DATA.roles };
+  let html = '';
+  // Show selected user chips
+  for (const idx of selectedUsers) {
+    html += `<span class="filter-chip">User: ${DATA.users[idx]}<span class="remove" onclick="removeUserFilter(${idx})">&times;</span></span>`;
+  }
+  html += keys.map(k =>
+    `<span class="filter-chip">${labels[k]}: ${lookups[k][filters[k]]}<span class="remove" onclick="removeFilter('${k}')">&times;</span></span>`
+  ).join('');
+  chips.innerHTML = html;
+}
+
+// ----- Summary Stats -----
+function renderStats() {
+  const f = getFiltered();
+  document.getElementById('stat-total').textContent = f.length.toLocaleString();
+
+  const userSet = new Set(f.map(r => r.u));
+  document.getElementById('stat-users').textContent = userSet.size;
+
+  const times = f.filter(r => r.s > 0).map(r => r.s);
+  if (times.length > 0) {
+    const minD = new Date(Math.min(...times) * 1000);
+    const maxD = new Date(Math.max(...times) * 1000);
+    document.getElementById('stat-range').textContent =
+      minD.toISOString().slice(0,10) + ' to ' + maxD.toISOString().slice(0,10);
+  } else {
+    document.getElementById('stat-range').textContent = '-';
+  }
+
+  const ttaVals = f.filter(r => r.ta > 0).map(r => r.ta);
+  if (ttaVals.length > 0) {
+    const avg = ttaVals.reduce((a,b) => a+b, 0) / ttaVals.length;
+    document.getElementById('stat-tta').textContent = formatDuration(avg);
+  } else {
+    document.getElementById('stat-tta').textContent = '-';
+  }
+
+  const autoCount = f.filter(r => r.aa).length;
+  document.getElementById('stat-auto').textContent = f.length > 0 ? (autoCount / f.length * 100).toFixed(1) + '%' : '-';
+}
+
+function formatDuration(sec) {
+  if (sec < 60) return Math.round(sec) + 's';
+  if (sec < 3600) return Math.round(sec / 60) + 'm';
+  if (sec < 86400) return (sec / 3600).toFixed(1) + 'h';
+  return (sec / 86400).toFixed(1) + 'd';
+}
+
+function formatTimestamp(unix) {
+  if (!unix) return '-';
+  return new Date(unix * 1000).toISOString().replace('T', ' ').slice(0, 19);
+}
+
+// ----- Charts -----
+const CHART_COLORS = ['#42a5f5','#66bb6a','#ffa726','#ef5350','#ab47bc','#26c6da','#8d6e63','#78909c','#d4e157','#ec407a','#5c6bc0','#29b6f6','#9ccc65','#ffca28','#ff7043','#7e57c2','#26a69a','#bdbdbd','#ffee58','#8c9eff'];
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+function renderTimeline() {
+  const f = getFiltered();
+  const buckets = {};
+  f.forEach(r => {
+    if (r.s === 0) return;
+    const d = new Date(r.s * 1000);
+    let key;
+    if (granularity === 'daily') {
+      key = d.toISOString().slice(0, 10);
+    } else {
+      // Week start (Monday)
+      const day = d.getUTCDay();
+      const diff = d.getUTCDate() - day + (day === 0 ? -6 : 1);
+      const monday = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), diff));
+      key = monday.toISOString().slice(0, 10);
+    }
+    buckets[key] = (buckets[key] || 0) + 1;
+  });
+  const labels = Object.keys(buckets).sort();
+  const values = labels.map(l => buckets[l]);
+
+  destroyChart('timeline');
+  charts.timeline = new Chart(document.getElementById('chart-timeline'), {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{ label: 'Requests', data: values, backgroundColor: '#42a5f5', borderRadius: 2 }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { maxTicksLimit: 30, font: { size: 11 } } },
+        y: { beginAtZero: true, ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+function renderBarChart(canvasId, chartKey, countMap, labelList, filterType, maxBars) {
+  const entries = Object.entries(countMap).sort((a,b) => b[1] - a[1]);
+  const top = maxBars ? entries.slice(0, maxBars) : entries;
+  const labels = top.map(e => labelList[parseInt(e[0])]);
+  const values = top.map(e => e[1]);
+  const idxs = top.map(e => parseInt(e[0]));
+
+  destroyChart(chartKey);
+  charts[chartKey] = new Chart(document.getElementById(canvasId), {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{ data: values, backgroundColor: CHART_COLORS.slice(0, values.length), borderRadius: 2 }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, ticks: { font: { size: 11 } } },
+        y: { ticks: { font: { size: 11 } } }
+      },
+      onClick: (evt, elements) => {
+        if (elements.length > 0) {
+          const idx = idxs[elements[0].index];
+          if (filterType === 'user') {
+            // Toggle user in the multi-select picker
+            if (selectedUsers.has(idx)) {
+              selectedUsers.delete(idx);
+            } else {
+              selectedUsers.add(idx);
+            }
+            updateUserPickerCount();
+            renderUserList();
+            tablePage = 0;
+            renderAll();
+          } else if (filters[filterType] === idx) {
+            removeFilter(filterType);
+          } else {
+            addFilter(filterType, idx);
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderByUser() {
+  const f = getFiltered();
+  const counts = {};
+  f.forEach(r => { counts[r.u] = (counts[r.u] || 0) + 1; });
+  renderBarChart('chart-users', 'users', counts, DATA.users, 'user', 20);
+}
+
+function renderByResource() {
+  const f = getFiltered();
+  const counts = {};
+  f.forEach(r => { r.rt.forEach(idx => { counts[idx] = (counts[idx] || 0) + 1; }); });
+  renderBarChart('chart-resources', 'resources', counts, DATA.resourceTypes, 'resourceType', null);
+}
+
+function renderByRole() {
+  const f = getFiltered();
+  const counts = {};
+  f.forEach(r => { r.ro.forEach(idx => { counts[idx] = (counts[idx] || 0) + 1; }); });
+  renderBarChart('chart-roles', 'roles', counts, DATA.roles, 'role', 20);
+}
+
+function renderApproval() {
+  const f = getFiltered();
+  const auto = f.filter(r => r.aa).length;
+  const manual = f.length - auto;
+
+  destroyChart('approval');
+  charts.approval = new Chart(document.getElementById('chart-approval'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Auto-Approved', 'Manual'],
+      datasets: [{ data: [auto, manual], backgroundColor: ['#66bb6a', '#42a5f5'] }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 12 } } } }
+    }
+  });
+}
+
+function renderDuration() {
+  const f = getFiltered();
+  const durations = f.filter(r => r.ad > 0).map(r => r.ad / 3600); // hours
+  if (durations.length === 0) {
+    destroyChart('duration');
+    charts.duration = new Chart(document.getElementById('chart-duration'), {
+      type: 'bar',
+      data: { labels: ['No data'], datasets: [{ data: [0], backgroundColor: '#ccc' }] },
+      options: { responsive: true, plugins: { legend: { display: false } } }
+    });
+    return;
+  }
+
+  // Bucket into ranges
+  const bucketDefs = [
+    { label: '<1h', max: 1 },
+    { label: '1-4h', max: 4 },
+    { label: '4-8h', max: 8 },
+    { label: '8-16h', max: 16 },
+    { label: '16-24h', max: 24 },
+    { label: '1-2d', max: 48 },
+    { label: '2-7d', max: 168 },
+    { label: '>7d', max: Infinity }
+  ];
+  const bucketCounts = new Array(bucketDefs.length).fill(0);
+  durations.forEach(h => {
+    for (let i = 0; i < bucketDefs.length; i++) {
+      if (h < bucketDefs[i].max) { bucketCounts[i]++; break; }
+    }
+  });
+
+  destroyChart('duration');
+  charts.duration = new Chart(document.getElementById('chart-duration'), {
+    type: 'bar',
+    data: {
+      labels: bucketDefs.map(b => b.label),
+      datasets: [{ label: 'Requests', data: bucketCounts, backgroundColor: '#ffa726', borderRadius: 2 }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { font: { size: 11 } } },
+        y: { beginAtZero: true, ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+// ----- Detail Table -----
+const TABLE_COLS = [
+  { key: 'u', label: 'User', render: r => DATA.users[r.u] },
+  { key: 'j', label: 'Justification', render: r => r.j || '-' },
+  { key: 'rt', label: 'Resource Types', render: r => r.rt.map(i => `<span class="tag">${DATA.resourceTypes[i]}</span>`).join('') },
+  { key: 'ro', label: 'Roles', render: r => r.ro.map(i => `<span class="tag">${DATA.roles[i]}</span>`).join('') },
+  { key: 'aa', label: 'Auto', render: r => r.aa ? '<span class="bool-yes">Yes</span>' : '<span class="bool-no">No</span>' },
+  { key: 's', label: 'Submitted', render: r => `<span class="mono">${formatTimestamp(r.s)}</span>` },
+  { key: 'a', label: 'Approved', render: r => `<span class="mono">${formatTimestamp(r.a)}</span>` },
+  { key: 'g', label: 'Granted', render: r => `<span class="mono">${formatTimestamp(r.g)}</span>` },
+  { key: 'v', label: 'Revoked', render: r => `<span class="mono">${formatTimestamp(r.v)}</span>` },
+  { key: 'ta', label: 'Time to Approve', render: r => r.ta > 0 ? formatDuration(r.ta) : '-' },
+  { key: 'ad', label: 'Access Duration', render: r => r.ad > 0 ? formatDuration(r.ad) : '-' },
+];
+
+function renderTableHead() {
+  const tr = document.getElementById('table-head');
+  tr.innerHTML = TABLE_COLS.map(c => {
+    const arrow = tableSort.col === c.key ? (tableSort.dir === 1 ? '&#9650;' : '&#9660;') : '';
+    return `<th onclick="sortTable('${c.key}')">${c.label}<span class="sort-arrow">${arrow}</span></th>`;
+  }).join('');
+}
+
+function sortTable(col) {
+  if (tableSort.col === col) {
+    tableSort.dir *= -1;
+  } else {
+    tableSort.col = col;
+    tableSort.dir = -1;
+  }
+  tablePage = 0;
+  renderTable();
+}
+
+function getSortValue(r, col) {
+  const v = r[col];
+  if (col === 'u') return DATA.users[v].toLowerCase();
+  if (col === 'j') return (v || '').toLowerCase();
+  if (col === 'rt') return r.rt.map(i => DATA.resourceTypes[i]).join(',');
+  if (col === 'ro') return r.ro.map(i => DATA.roles[i]).join(',');
+  if (typeof v === 'boolean') return v ? 1 : 0;
+  return v;
+}
+
+function renderTable() {
+  const f = getFiltered();
+  // Sort
+  const sorted = [...f].sort((a, b) => {
+    const av = getSortValue(a, tableSort.col);
+    const bv = getSortValue(b, tableSort.col);
+    if (av < bv) return -tableSort.dir;
+    if (av > bv) return tableSort.dir;
+    return 0;
+  });
+
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  if (tablePage >= totalPages) tablePage = totalPages - 1;
+  const start = tablePage * PAGE_SIZE;
+  const pageData = sorted.slice(start, start + PAGE_SIZE);
+
+  // Info
+  document.getElementById('table-info').textContent =
+    `Showing ${start + 1}-${Math.min(start + PAGE_SIZE, sorted.length)} of ${sorted.length} requests`;
+
+  // Render rows
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = pageData.map(r =>
+    '<tr>' + TABLE_COLS.map(c => `<td>${c.render(r)}</td>`).join('') + '</tr>'
+  ).join('');
+
+  // Render pagination
+  renderPagination(totalPages);
+  renderTableHead();
+}
+
+function renderPagination(totalPages) {
+  const container = document.getElementById('page-btns');
+  if (totalPages <= 1) { container.innerHTML = ''; return; }
+
+  let html = '';
+  html += `<button ${tablePage === 0 ? 'disabled' : ''} onclick="goPage(0)">&laquo;</button>`;
+  html += `<button ${tablePage === 0 ? 'disabled' : ''} onclick="goPage(${tablePage - 1})">&lsaquo;</button>`;
+
+  // Show at most 7 page buttons around current
+  let startP = Math.max(0, tablePage - 3);
+  let endP = Math.min(totalPages - 1, tablePage + 3);
+  for (let p = startP; p <= endP; p++) {
+    html += `<button class="${p === tablePage ? 'active' : ''}" onclick="goPage(${p})">${p + 1}</button>`;
+  }
+
+  html += `<button ${tablePage >= totalPages - 1 ? 'disabled' : ''} onclick="goPage(${tablePage + 1})">&rsaquo;</button>`;
+  html += `<button ${tablePage >= totalPages - 1 ? 'disabled' : ''} onclick="goPage(${totalPages - 1})">&raquo;</button>`;
+  container.innerHTML = html;
+}
+
+function goPage(p) {
+  tablePage = p;
+  renderTable();
+}
+
+// ----- Render All -----
+function renderAll() {
+  renderFilterBar();
+  renderStats();
+  renderTimeline();
+  renderByUser();
+  renderByResource();
+  renderByRole();
+  renderApproval();
+  renderDuration();
+  renderTable();
+}
+
+// Initial render
+renderUserList();
+renderAll();
+</script>
+</body>
+</html>
