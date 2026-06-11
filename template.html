@@ -10,20 +10,26 @@
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f6fa; color: #333; font-size: 14px; }
 
   /* Filter bar */
-  #filter-bar { position: sticky; top: 0; z-index: 100; background: #fff; border-bottom: 1px solid #ddd; padding: 10px 20px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 48px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-  #filter-bar .label { font-weight: 600; color: #555; margin-right: 4px; }
+  #filter-bar { position: sticky; top: 0; z-index: 100; background: #fff; border-bottom: 1px solid #ddd; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  #filter-controls { display: flex; align-items: center; gap: 8px; padding: 10px 20px; min-height: 48px; }
+  #filter-chips-row { display: none; padding: 6px 20px 10px; gap: 6px; flex-wrap: wrap; align-items: center; border-top: 1px solid #eee; }
+  #filter-chips-row.active { display: flex; }
+  #filter-chips-row .label { font-weight: 600; color: #555; margin-right: 2px; font-size: 12px; }
   .filter-chip { display: inline-flex; align-items: center; background: #e3f2fd; color: #1565c0; border: 1px solid #90caf9; border-radius: 16px; padding: 3px 10px; font-size: 12px; cursor: default; }
   .filter-chip .remove { margin-left: 6px; cursor: pointer; font-weight: bold; color: #1565c0; }
   .filter-chip .remove:hover { color: #c62828; }
-  #filter-bar .toggle-group { margin-left: auto; display: flex; gap: 0; }
+  #filter-controls .toggle-group { margin-left: auto; display: flex; gap: 0; }
   .toggle-btn { padding: 4px 12px; border: 1px solid #ccc; background: #fff; cursor: pointer; font-size: 12px; }
   .toggle-btn:first-child { border-radius: 4px 0 0 4px; }
   .toggle-btn:last-child { border-radius: 0 4px 4px 0; }
   .toggle-btn.active { background: #1565c0; color: #fff; border-color: #1565c0; }
   .clear-all { font-size: 12px; color: #c62828; cursor: pointer; text-decoration: underline; margin-left: 8px; }
 
+  .filter-chip.exclude { background: #fce4ec; color: #c62828; border-color: #ef9a9a; }
+  .filter-chip.exclude .remove:hover { color: #1565c0; }
+
   /* Multi-select user picker */
-  .user-picker { position: relative; margin-left: 12px; border-left: 1px solid #ddd; padding-left: 12px; }
+  .user-picker { position: relative; }
   .user-picker-btn { padding: 4px 12px; border: 1px solid #ccc; background: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; color: #555; display: flex; align-items: center; gap: 4px; }
   .user-picker-btn:hover { border-color: #1565c0; color: #1565c0; }
   .user-picker-btn .count { background: #1565c0; color: #fff; border-radius: 10px; padding: 0 6px; font-size: 11px; min-width: 18px; text-align: center; }
@@ -41,6 +47,31 @@
   .user-dropdown .actions { padding: 6px 8px; border-top: 1px solid #eee; display: flex; justify-content: space-between; }
   .user-dropdown .actions button { padding: 3px 10px; border: 1px solid #ccc; background: #fff; border-radius: 4px; cursor: pointer; font-size: 11px; }
   .user-dropdown .actions button:hover { border-color: #1565c0; color: #1565c0; }
+
+  /* Multi-select picker (shared by Resource Type and Role) */
+  .ms-picker { position: relative; margin-left: 12px; border-left: 1px solid #ddd; padding-left: 12px; }
+  .ms-picker-btn { padding: 4px 12px; border: 1px solid #ccc; background: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; color: #555; display: flex; align-items: center; gap: 4px; }
+  .ms-picker-btn:hover { border-color: #1565c0; color: #1565c0; }
+  .ms-picker-btn .count { background: #1565c0; color: #fff; border-radius: 10px; padding: 0 6px; font-size: 11px; min-width: 18px; text-align: center; }
+  .ms-dropdown { display: none; position: absolute; top: 100%; left: 12px; margin-top: 4px; background: #fff; border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); width: 320px; max-height: 400px; z-index: 200; flex-direction: column; }
+  .ms-dropdown.open { display: flex; }
+  .ms-dropdown .mode-bar { padding: 8px; border-bottom: 1px solid #eee; display: flex; gap: 0; }
+  .ms-dropdown .mode-btn { flex: 1; padding: 4px 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; font-size: 11px; font-weight: 600; }
+  .ms-dropdown .mode-btn:first-child { border-radius: 4px 0 0 4px; }
+  .ms-dropdown .mode-btn:last-child { border-radius: 0 4px 4px 0; }
+  .ms-dropdown .mode-btn.active { background: #1565c0; color: #fff; border-color: #1565c0; }
+  .ms-dropdown .search-box { padding: 8px; border-bottom: 1px solid #eee; }
+  .ms-dropdown .search-box input { width: 100%; padding: 5px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 12px; outline: none; }
+  .ms-dropdown .search-box input:focus { border-color: #1565c0; }
+  .ms-dropdown .ms-list { overflow-y: auto; flex: 1; max-height: 240px; }
+  .ms-dropdown .ms-item { display: flex; align-items: center; padding: 5px 10px; cursor: pointer; font-size: 12px; gap: 6px; }
+  .ms-dropdown .ms-item:hover { background: #f0f4ff; }
+  .ms-dropdown .ms-item input[type="checkbox"] { margin: 0; cursor: pointer; }
+  .ms-dropdown .ms-item .ms-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ms-dropdown .ms-item .ms-count { color: #999; font-size: 11px; }
+  .ms-dropdown .actions { padding: 6px 8px; border-top: 1px solid #eee; display: flex; justify-content: space-between; }
+  .ms-dropdown .actions button { padding: 3px 10px; border: 1px solid #ccc; background: #fff; border-radius: 4px; cursor: pointer; font-size: 11px; }
+  .ms-dropdown .actions button:hover { border-color: #1565c0; color: #1565c0; }
 
   /* Layout */
   .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
@@ -89,25 +120,63 @@
 <body>
 
 <div id="filter-bar">
-  <span class="label">Filters:</span>
-  <span id="filter-chips"><span style="color:#aaa; font-size:12px;">None</span></span>
-  <span id="clear-all" class="clear-all" style="display:none;" onclick="clearAllFilters()">Clear all</span>
-  <div class="user-picker">
-    <button class="user-picker-btn" onclick="toggleUserDropdown(event)">
-      Select Users <span class="count" id="user-pick-count" style="display:none;">0</span>
-    </button>
-    <div class="user-dropdown" id="user-dropdown">
-      <div class="search-box"><input type="text" id="user-search" placeholder="Search users..." oninput="renderUserList()"></div>
-      <div class="user-list" id="user-list"></div>
-      <div class="actions">
-        <button onclick="clearSelectedUsers()">Clear</button>
-        <button onclick="selectAllVisibleUsers()">Select visible</button>
+  <div id="filter-controls">
+    <div class="user-picker">
+      <button class="user-picker-btn" onclick="toggleUserDropdown(event)">
+        Select Users <span class="count" id="user-pick-count" style="display:none;">0</span>
+      </button>
+      <div class="user-dropdown" id="user-dropdown">
+        <div class="search-box"><input type="text" id="user-search" placeholder="Search users..." oninput="renderUserList()"></div>
+        <div class="user-list" id="user-list"></div>
+        <div class="actions">
+          <button onclick="clearSelectedUsers()">Clear</button>
+          <button onclick="selectAllVisibleUsers()">Select visible</button>
+        </div>
       </div>
     </div>
+    <div class="ms-picker" id="rt-picker">
+      <button class="ms-picker-btn" onclick="toggleMsDropdown(event, 'rt')">
+        Resource Types <span class="count" id="rt-pick-count" style="display:none;">0</span>
+      </button>
+      <div class="ms-dropdown" id="rt-dropdown">
+        <div class="mode-bar">
+          <button class="mode-btn active" id="rt-mode-include" onclick="setMsFilterMode('rt','include')">Include</button>
+          <button class="mode-btn" id="rt-mode-exclude" onclick="setMsFilterMode('rt','exclude')">Exclude</button>
+        </div>
+        <div class="search-box"><input type="text" id="rt-search" placeholder="Search resource types..." oninput="renderMsList('rt')"></div>
+        <div class="ms-list" id="rt-list"></div>
+        <div class="actions">
+          <button onclick="clearMsSelection('rt')">Clear</button>
+          <button onclick="selectAllVisibleMs('rt')">Select visible</button>
+        </div>
+      </div>
+    </div>
+    <div class="ms-picker" id="role-picker">
+      <button class="ms-picker-btn" onclick="toggleMsDropdown(event, 'role')">
+        Roles <span class="count" id="role-pick-count" style="display:none;">0</span>
+      </button>
+      <div class="ms-dropdown" id="role-dropdown">
+        <div class="mode-bar">
+          <button class="mode-btn active" id="role-mode-include" onclick="setMsFilterMode('role','include')">Include</button>
+          <button class="mode-btn" id="role-mode-exclude" onclick="setMsFilterMode('role','exclude')">Exclude</button>
+        </div>
+        <div class="search-box"><input type="text" id="role-search" placeholder="Search roles..." oninput="renderMsList('role')"></div>
+        <div class="ms-list" id="role-list"></div>
+        <div class="actions">
+          <button onclick="clearMsSelection('role')">Clear</button>
+          <button onclick="selectAllVisibleMs('role')">Select visible</button>
+        </div>
+      </div>
+    </div>
+    <div class="toggle-group">
+      <button class="toggle-btn" id="btn-daily" onclick="setGranularity('daily')">Daily</button>
+      <button class="toggle-btn active" id="btn-weekly" onclick="setGranularity('weekly')">Weekly</button>
+    </div>
   </div>
-  <div class="toggle-group">
-    <button class="toggle-btn" id="btn-daily" onclick="setGranularity('daily')">Daily</button>
-    <button class="toggle-btn active" id="btn-weekly" onclick="setGranularity('weekly')">Weekly</button>
+  <div id="filter-chips-row">
+    <span class="label">Active:</span>
+    <span id="filter-chips"></span>
+    <span id="clear-all" class="clear-all" style="display:none;" onclick="clearAllFilters()">Clear all</span>
   </div>
 </div>
 
@@ -155,21 +224,35 @@
 const DATA = {{.DataJSON}};
 
 // State
-let filters = {}; // { resourceType: idx, role: idx }
-let selectedUsers = new Set(); // set of user indices selected in the picker
+let filters = {};
+let selectedUsers = new Set();
 let granularity = 'weekly';
 let tablePage = 0;
 const PAGE_SIZE = 50;
-let tableSort = { col: 's', dir: -1 }; // default: submittedAt descending
+let tableSort = { col: 's', dir: -1 };
 let charts = {};
 
-// Precompute per-user request counts for display in the picker
+// Multi-select state for Resource Types and Roles
+const msState = {
+  rt:   { selected: new Set(), mode: 'include', data: DATA.resourceTypes, reqKey: 'rt', label: 'Resource' },
+  role: { selected: new Set(), mode: 'include', data: DATA.roles,         reqKey: 'ro', label: 'Role' }
+};
+
+// Precompute per-item request counts
 const userRequestCounts = {};
 DATA.requests.forEach(r => { userRequestCounts[r.u] = (userRequestCounts[r.u] || 0) + 1; });
+
+const msRequestCounts = { rt: {}, role: {} };
+DATA.requests.forEach(r => {
+  r.rt.forEach(idx => { msRequestCounts.rt[idx] = (msRequestCounts.rt[idx] || 0) + 1; });
+  r.ro.forEach(idx => { msRequestCounts.role[idx] = (msRequestCounts.role[idx] || 0) + 1; });
+});
 
 // ----- User picker -----
 function toggleUserDropdown(e) {
   e.stopPropagation();
+  document.getElementById('rt-dropdown').classList.remove('open');
+  document.getElementById('role-dropdown').classList.remove('open');
   const dd = document.getElementById('user-dropdown');
   dd.classList.toggle('open');
   if (dd.classList.contains('open')) {
@@ -177,13 +260,18 @@ function toggleUserDropdown(e) {
   }
 }
 
-// Close dropdown when clicking outside
+// Close dropdowns when clicking outside
 document.addEventListener('click', function(e) {
-  const dd = document.getElementById('user-dropdown');
-  const picker = e.target.closest('.user-picker');
-  if (!picker && dd.classList.contains('open')) {
-    dd.classList.remove('open');
+  const userDd = document.getElementById('user-dropdown');
+  if (!e.target.closest('.user-picker') && userDd.classList.contains('open')) {
+    userDd.classList.remove('open');
   }
+  ['rt', 'role'].forEach(dim => {
+    const dd = document.getElementById(dim + '-dropdown');
+    if (!e.target.closest('#' + dim + '-picker') && dd.classList.contains('open')) {
+      dd.classList.remove('open');
+    }
+  });
 });
 
 function renderUserList() {
@@ -257,12 +345,105 @@ function removeUserFilter(idx) {
   renderAll();
 }
 
+// ----- Multi-select pickers (Resource Type, Role) -----
+function toggleMsDropdown(e, dim) {
+  e.stopPropagation();
+  document.getElementById('user-dropdown').classList.remove('open');
+  const other = dim === 'rt' ? 'role' : 'rt';
+  document.getElementById(other + '-dropdown').classList.remove('open');
+  const dd = document.getElementById(dim + '-dropdown');
+  const wasOpen = dd.classList.contains('open');
+  dd.classList.toggle('open');
+  if (!wasOpen) renderMsList(dim);
+}
+
+function renderMsList(dim) {
+  const st = msState[dim];
+  const search = (document.getElementById(dim + '-search').value || '').toLowerCase();
+  const list = document.getElementById(dim + '-list');
+  const counts = msRequestCounts[dim];
+  const sorted = st.data
+    .map((name, idx) => ({ name, idx, count: counts[idx] || 0 }))
+    .sort((a, b) => b.count - a.count);
+  list.innerHTML = sorted
+    .filter(item => item.name.toLowerCase().includes(search))
+    .map(item => `<label class="ms-item"><input type="checkbox" ${st.selected.has(item.idx) ? 'checked' : ''} onchange="toggleMs('${dim}',${item.idx},this.checked)"><span class="ms-name">${item.name}</span><span class="ms-count">${item.count}</span></label>`)
+    .join('');
+}
+
+function toggleMs(dim, idx, checked) {
+  const st = msState[dim];
+  if (checked) { st.selected.add(idx); } else { st.selected.delete(idx); }
+  const filterKey = dim === 'rt' ? 'resourceType' : 'role';
+  if (filters[filterKey] !== undefined) delete filters[filterKey];
+  updateMsPickerCount(dim);
+  tablePage = 0;
+  renderAll();
+}
+
+function clearMsSelection(dim) {
+  msState[dim].selected.clear();
+  updateMsPickerCount(dim);
+  renderMsList(dim);
+  tablePage = 0;
+  renderAll();
+}
+
+function selectAllVisibleMs(dim) {
+  const st = msState[dim];
+  const search = (document.getElementById(dim + '-search').value || '').toLowerCase();
+  st.data.forEach((name, idx) => {
+    if (name.toLowerCase().includes(search)) st.selected.add(idx);
+  });
+  updateMsPickerCount(dim);
+  renderMsList(dim);
+  tablePage = 0;
+  renderAll();
+}
+
+function updateMsPickerCount(dim) {
+  const badge = document.getElementById(dim + '-pick-count');
+  const size = msState[dim].selected.size;
+  if (size > 0) {
+    badge.textContent = size;
+    badge.style.display = '';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+function removeMsFilter(dim, idx) {
+  msState[dim].selected.delete(idx);
+  updateMsPickerCount(dim);
+  renderMsList(dim);
+  tablePage = 0;
+  renderAll();
+}
+
+function setMsFilterMode(dim, mode) {
+  msState[dim].mode = mode;
+  document.getElementById(dim + '-mode-include').classList.toggle('active', mode === 'include');
+  document.getElementById(dim + '-mode-exclude').classList.toggle('active', mode === 'exclude');
+  if (msState[dim].selected.size > 0) {
+    tablePage = 0;
+    renderAll();
+  }
+}
+
 // ----- Filtering -----
 function matchesFilters(req) {
   if (selectedUsers.size > 0 && !selectedUsers.has(req.u)) return false;
   if (filters.user !== undefined && filters.user !== req.u) return false;
   if (filters.resourceType !== undefined && !req.rt.includes(filters.resourceType)) return false;
   if (filters.role !== undefined && !req.ro.includes(filters.role)) return false;
+  for (const dim of ['rt', 'role']) {
+    const st = msState[dim];
+    if (st.selected.size > 0) {
+      const hasOverlap = req[st.reqKey].some(idx => st.selected.has(idx));
+      if (st.mode === 'include' && !hasOverlap) return false;
+      if (st.mode === 'exclude' && hasOverlap) return false;
+    }
+  }
   return true;
 }
 
@@ -287,6 +468,14 @@ function clearAllFilters() {
   selectedUsers.clear();
   updateUserPickerCount();
   renderUserList();
+  for (const dim of ['rt', 'role']) {
+    msState[dim].selected.clear();
+    msState[dim].mode = 'include';
+    document.getElementById(dim + '-mode-include').classList.add('active');
+    document.getElementById(dim + '-mode-exclude').classList.remove('active');
+    updateMsPickerCount(dim);
+    renderMsList(dim);
+  }
   tablePage = 0;
   renderAll();
 }
@@ -302,20 +491,31 @@ function setGranularity(g) {
 function renderFilterBar() {
   const chips = document.getElementById('filter-chips');
   const clearBtn = document.getElementById('clear-all');
+  const chipsRow = document.getElementById('filter-chips-row');
   const keys = Object.keys(filters);
   const hasUsers = selectedUsers.size > 0;
-  if (keys.length === 0 && !hasUsers) {
-    chips.innerHTML = '<span style="color:#aaa;font-size:12px;">None</span>';
+  const hasMs = ['rt', 'role'].some(dim => msState[dim].selected.size > 0);
+  if (keys.length === 0 && !hasUsers && !hasMs) {
+    chips.innerHTML = '';
     clearBtn.style.display = 'none';
+    chipsRow.classList.remove('active');
     return;
   }
+  chipsRow.classList.add('active');
   clearBtn.style.display = '';
   const labels = { user: 'User', resourceType: 'Resource', role: 'Role' };
   const lookups = { user: DATA.users, resourceType: DATA.resourceTypes, role: DATA.roles };
   let html = '';
-  // Show selected user chips
   for (const idx of selectedUsers) {
     html += `<span class="filter-chip">User: ${DATA.users[idx]}<span class="remove" onclick="removeUserFilter(${idx})">&times;</span></span>`;
+  }
+  for (const dim of ['rt', 'role']) {
+    const st = msState[dim];
+    const sym = st.mode === 'exclude' ? '&ne;' : '=';
+    const cls = st.mode === 'exclude' ? 'filter-chip exclude' : 'filter-chip';
+    for (const idx of st.selected) {
+      html += `<span class="${cls}">${st.label} ${sym} ${st.data[idx]}<span class="remove" onclick="removeMsFilter('${dim}',${idx})">&times;</span></span>`;
+    }
   }
   html += keys.map(k =>
     `<span class="filter-chip">${labels[k]}: ${lookups[k][filters[k]]}<span class="remove" onclick="removeFilter('${k}')">&times;</span></span>`
@@ -662,6 +862,8 @@ function renderAll() {
 
 // Initial render
 renderUserList();
+renderMsList('rt');
+renderMsList('role');
 renderAll();
 </script>
 </body>
